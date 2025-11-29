@@ -1496,10 +1496,28 @@ $(".pageTest").on("click", "#restartTestButtonWithSameWordset", () => {
   });
 });
 
-$(".pageTest").on("click", "#testConfig .mode .textButton", (e) => {
+$(".pageTest").on("click", "#testConfig .mode .textButton", async (e) => {
   if (TestState.testRestarting) return;
   if ($(e.currentTarget).hasClass("active")) return;
-  const mode = ($(e.currentTarget).attr("mode") ?? "time") as Mode;
+  const modeAttr = $(e.currentTarget).attr("mode") ?? "time";
+
+  // Handle user-defined mode specially - it's actually custom mode
+  // but opens the user-defined files modal
+  if (modeAttr === "user-defined") {
+    if (UpdateConfig.setMode("custom")) {
+      ManualRestart.set();
+    }
+    // Import and show the modal
+    const UserDefinedFilesModal = await import("../modals/user-defined-files");
+    UserDefinedFilesModal.show();
+    return;
+  }
+
+  // Clear user-defined flag when switching to other modes
+  localStorage.removeItem("userDefinedModeActive");
+  localStorage.removeItem("userDefinedFileName");
+
+  const mode = modeAttr as Mode;
   if (mode === undefined) return;
   if (UpdateConfig.setMode(mode)) {
     ManualRestart.set();

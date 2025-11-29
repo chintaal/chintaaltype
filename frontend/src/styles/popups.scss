@@ -1894,3 +1894,188 @@ body.darkMode {
     }
   }
 }
+
+#userDefinedFilesModal {
+  .modal {
+    max-width: 600px;
+
+    h2 {
+      font-size: 1.5rem;
+      color: var(--main-color);
+      margin: 0;
+    }
+
+    .description {
+      font-size: 0.9rem;
+      color: var(--sub-color);
+      margin: 0;
+    }
+
+    .uploadSection {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 1rem;
+      background: var(--sub-alt-color);
+      border-radius: var(--roundness);
+
+      .uploadButton {
+        padding: 0.75rem 1rem;
+        background: var(--main-color);
+        color: var(--bg-color);
+        border: none;
+        border-radius: var(--roundness);
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.125s ease;
+
+        &:hover {
+          filter: brightness(1.1);
+        }
+
+        i {
+          margin-right: 0.5rem;
+        }
+      }
+
+      .uploadInfo {
+        font-size: 0.8rem;
+        color: var(--sub-color);
+      }
+    }
+
+    .filesSection {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+
+      h3 {
+        font-size: 1.2rem;
+        color: var(--sub-color);
+        margin: 0;
+      }
+
+      .filesList {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 0.5rem;
+
+        .noFiles {
+          text-align: center;
+          color: var(--sub-color);
+          padding: 2rem;
+          font-style: italic;
+        }
+
+        .fileItem {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 0.75rem;
+          background: var(--sub-alt-color);
+          border-radius: var(--roundness);
+          transition: all 0.125s ease;
+          border: 2px solid transparent;
+
+          &.selected {
+            border-color: var(--main-color);
+            background: color-mix(
+              in srgb,
+              var(--main-color) 10%,
+              var(--sub-alt-color)
+            );
+          }
+
+          &:hover {
+            filter: brightness(1.05);
+          }
+
+          .fileInfo {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            flex: 1;
+
+            .fileName {
+              font-weight: 500;
+              color: var(--text-color);
+            }
+
+            .fileMeta {
+              display: flex;
+              gap: 0.75rem;
+              font-size: 0.8rem;
+              color: var(--sub-color);
+
+              .fileLang {
+                color: var(--main-color);
+              }
+            }
+          }
+
+          .fileActions {
+            display: flex;
+            gap: 0.5rem;
+
+            .textButton {
+              padding: 0.5rem;
+              background: none;
+              border: none;
+              cursor: pointer;
+              color: var(--sub-color);
+              transition: all 0.125s ease;
+              border-radius: var(--roundness);
+
+              &:hover {
+                color: var(--text-color);
+                background: var(--bg-color);
+              }
+
+              &.selectFile:hover {
+                color: var(--main-color);
+              }
+
+              &.deleteFile:hover {
+                color: var(--error-color);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .buttonsBottom {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      padding-top: 0.5rem;
+
+      .applyButton {
+        padding: 0.75rem 1.5rem;
+        background: var(--main-color);
+        color: var(--bg-color);
+        border: none;
+        border-radius: var(--roundness);
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.125s ease;
+
+        &:hover:not(.disabled) {
+          filter: brightness(1.1);
+        }
+
+        &.disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        i {
+          margin-right: 0.5rem;
+        }
+      }
+    }
+  }
+}

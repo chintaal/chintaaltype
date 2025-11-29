@@ -12,6 +12,7 @@ import * as QuoteReportModal from "../modals/quote-report";
 import * as QuoteSearchModal from "../modals/quote-search";
 import * as CustomTextModal from "../modals/custom-text";
 import * as PractiseWordsModal from "../modals/practise-words";
+import * as UserDefinedFilesModal from "../modals/user-defined-files";
 import { navigate } from "../controllers/route-controller";
 import { getMode2 } from "../utils/misc";
 import * as ShareTestSettingsPopup from "../modals/share-test-settings";
@@ -87,7 +88,14 @@ $(".pageTest").on("click", "#testConfig .quoteLength .textButton", (e) => {
 });
 
 $(".pageTest").on("click", "#testConfig .customText .textButton", () => {
+  // Clear user-defined mode flag when opening custom text modal
+  localStorage.removeItem("userDefinedModeActive");
+  localStorage.removeItem("userDefinedFileName");
   CustomTextModal.show();
+});
+
+$(".pageTest").on("click", "#testConfig .userDefined .textButton", () => {
+  UserDefinedFilesModal.show();
 });
 
 $(".pageTest").on("click", "#practiseWordsButton", () => {

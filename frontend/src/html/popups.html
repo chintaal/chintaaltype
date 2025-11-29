@@ -1364,3 +1364,39 @@
     <button class="edit-profile-submit" type="submit">save</button>
   </form>
 </dialog>
+
+<dialog id="userDefinedFilesModal" class="modalWrapper hidden">
+  <div class="modal">
+    <h2>User Defined Code Files</h2>
+    <p class="description">
+      Upload code files to practice typing them. Supported formats: .txt, .js,
+      .ts, .py, .java, .cpp, .c, .cs, .go, .rs, .rb, .php, .swift, .kt, .html,
+      .css, .sql
+    </p>
+
+    <div class="uploadSection">
+      <input
+        type="file"
+        class="hidden"
+        accept=".txt,.js,.ts,.py,.java,.cpp,.c,.cs,.go,.rs,.rb,.php,.swift,.kt,.html,.css,.sql"
+      />
+      <button class="uploadButton">
+        <i class="fas fa-fw fa-upload"></i>
+        Upload File
+      </button>
+      <span class="uploadInfo">Max file size: 5MB</span>
+    </div>
+
+    <div class="filesSection">
+      <h3>Your Files</h3>
+      <div class="filesList"></div>
+    </div>
+
+    <div class="buttonsBottom">
+      <button class="applyButton disabled">
+        <i class="fas fa-fw fa-check"></i>
+        Practice Selected File
+      </button>
+    </div>
+  </div>
+</dialog>

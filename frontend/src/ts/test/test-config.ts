@@ -20,15 +20,26 @@ export function hide(): void {
 
 export async function instantUpdate(): Promise<void> {
   $("#testConfig .mode .textButton").removeClass("active");
-  $("#testConfig .mode .textButton[mode='" + Config.mode + "']").addClass(
-    "active",
-  );
+
+  // Check if we're in user-defined mode
+  const isUserDefinedMode =
+    localStorage.getItem("userDefinedModeActive") === "true" &&
+    Config.mode === "custom";
+
+  if (isUserDefinedMode) {
+    $("#testConfig .mode .textButton[mode='user-defined']").addClass("active");
+  } else {
+    $("#testConfig .mode .textButton[mode='" + Config.mode + "']").addClass(
+      "active",
+    );
+  }
 
   $("#testConfig .puncAndNum").addClass("hidden");
   $("#testConfig .spacer").addClass("hidden");
   $("#testConfig .time").addClass("hidden");
   $("#testConfig .wordCount").addClass("hidden");
   $("#testConfig .customText").addClass("hidden");
+  $("#testConfig .userDefined").addClass("hidden");
   $("#testConfig .quoteLength").addClass("hidden");
   $("#testConfig .zen").addClass("hidden");
 
@@ -64,7 +75,13 @@ export async function instantUpdate(): Promise<void> {
     });
     $("#testConfig .leftSpacer").removeClass("hidden");
     $("#testConfig .rightSpacer").removeClass("hidden");
-    $("#testConfig .customText").removeClass("hidden");
+
+    // Show user-defined or custom text based on flag
+    if (isUserDefinedMode) {
+      $("#testConfig .userDefined").removeClass("hidden");
+    } else {
+      $("#testConfig .customText").removeClass("hidden");
+    }
   }
 
   updateActiveExtraButtons("quoteLength", Config.quoteLength);
@@ -88,10 +105,11 @@ async function update(previous: Mode, current: Mode): Promise<void> {
 
   if (m2 !== undefined) updateActiveExtraButtons(Config.mode, m2);
 
-  const submenu = {
+  const submenu: Record<string, string> = {
     time: "time",
     words: "wordCount",
     custom: "customText",
+    "user-defined": "userDefined",
     quote: "quoteLength",
     zen: "zen",
   };
@@ -105,10 +123,11 @@ async function update(previous: Mode, current: Mode): Promise<void> {
     out: `out(${scale})`,
   };
 
-  const puncAndNumVisible = {
+  const puncAndNumVisible: Record<string, boolean> = {
     time: true,
     words: true,
     custom: true,
+    "user-defined": true,
     quote: false,
     zen: false,
   };
