@@ -523,6 +523,14 @@
   margin: 0.25em 0.3em;
   font-variant: no-common-ligatures;
   border-bottom: 2px solid transparent;
+
+  // Remove horizontal margin for tab and newline words to prevent extra spacing
+  &.tabWord,
+  &.newlineWord {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
   letter {
     display: inline-block;
   }

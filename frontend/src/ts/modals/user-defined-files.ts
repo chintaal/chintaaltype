@@ -6,6 +6,7 @@ import * as Notifications from "../elements/notifications";
 import AnimatedModal, { ShowOptions } from "../utils/animated-modal";
 import { LocalStorageWithSchema } from "../utils/local-storage-with-schema";
 import { z } from "zod";
+import type { Language } from "@monkeytype/schemas/languages";
 
 const popup = "#userDefinedFilesModal .modal";
 
@@ -190,6 +191,111 @@ function getLanguageFromExtension(filename: string): string | undefined {
   return ext !== undefined && ext !== "" ? languageMap[ext] : undefined;
 }
 
+// Map language display names to monkeytype code language identifiers
+function getLanguageCodeSuffix(language: string | undefined): Language | null {
+  if (language === undefined || language === "") return null;
+
+  const codeLanguageMap: Record<string, Language> = {
+    JavaScript: "code_javascript",
+    TypeScript: "code_typescript",
+    Python: "code_python",
+    Java: "code_java",
+    "C++": "code_c++",
+    C: "code_c",
+    "C#": "code_csharp",
+    Go: "code_go",
+    Rust: "code_rust",
+    Ruby: "code_ruby",
+    PHP: "code_php",
+    Swift: "code_swift",
+    Kotlin: "code_kotlin",
+    HTML: "code_html",
+    CSS: "code_css",
+    SQL: "code_sql",
+  };
+
+  return codeLanguageMap[language] ?? "code_python";
+}
+
+// Detect indentation type and size in code
+function detectIndentation(content: string): {
+  type: "spaces" | "tabs";
+  size: number;
+} {
+  const lines = content.split("\n");
+  const spaceCounts: number[] = [];
+  let tabCount = 0;
+
+  for (const line of lines) {
+    // Count leading tabs
+    const tabMatch = line.match(/^\t+/);
+    if (tabMatch !== null && tabMatch !== undefined) {
+      tabCount++;
+      continue;
+    }
+
+    // Count leading spaces
+    const spaceMatch = line.match(/^( +)/);
+    if (
+      spaceMatch !== null &&
+      spaceMatch !== undefined &&
+      spaceMatch[1] !== undefined
+    ) {
+      const count = spaceMatch[1].length;
+      if (count > 0) {
+        spaceCounts.push(count);
+      }
+    }
+  }
+
+  // Determine if tabs or spaces are more common
+  if (tabCount > spaceCounts.length) {
+    return { type: "tabs", size: 1 };
+  }
+
+  // Find most common space count (likely the indent size)
+  if (spaceCounts.length > 0) {
+    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+    let indentSize = spaceCounts[0] ?? 2;
+    for (let i = 1; i < spaceCounts.length; i++) {
+      indentSize = gcd(indentSize, spaceCounts[i] ?? 2);
+    }
+    return { type: "spaces", size: Math.max(indentSize, 2) };
+  }
+
+  // Default to 2 spaces
+  return { type: "spaces", size: 2 };
+}
+
+// Normalize indentation to use consistent tabs
+function normalizeIndentation(content: string): string {
+  const { type, size } = detectIndentation(content);
+
+  if (type === "tabs") {
+    // Already using tabs, just return as-is
+    return content;
+  }
+
+  // Convert spaces to tabs
+  const lines = content.split("\n");
+  const normalizedLines = lines.map((line) => {
+    const match = line.match(/^( +)/);
+    if (match !== null && match !== undefined && match[1] !== undefined) {
+      const spaceCount = match[1].length;
+      const tabCount = Math.floor(spaceCount / size);
+      const remainingSpaces = spaceCount % size;
+      return (
+        "\t".repeat(tabCount) +
+        " ".repeat(remainingSpaces) +
+        line.slice(spaceCount)
+      );
+    }
+    return line;
+  });
+
+  return normalizedLines.join("\n");
+}
+
 function handleFileUpload(event: Event): void {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -302,30 +408,89 @@ function apply(): void {
     return;
   }
 
-  // Convert file content to words (split by whitespace)
-  const words = file.content
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word.length > 0);
+  // Normalize indentation (convert spaces to tabs)
+  const normalizedContent = normalizeIndentation(file.content);
 
-  if (words.length === 0) {
-    Notifications.add("File is empty", 0);
+  // Split into lines and process each line
+  const lines = normalizedContent.split("\n");
+  const allWords: string[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (line === undefined || line.trim().length === 0) {
+      // Empty lines: just add a newline
+      if (i < lines.length - 1) {
+        allWords.push("\n");
+      }
+      continue;
+    }
+
+    // Process line character by character to build words with tabs attached
+    let currentWord = "";
+
+    for (const char of line) {
+      if (char === "\t") {
+        // If we have a word built up, push it first
+        if (currentWord.length > 0) {
+          allWords.push(currentWord);
+          currentWord = "";
+        }
+        // Tab becomes its own word
+        allWords.push("\t");
+      } else if (char === " ") {
+        // Space ends current word
+        if (currentWord.length > 0) {
+          allWords.push(currentWord);
+          currentWord = "";
+        }
+      } else {
+        // Regular character: add to current word
+        currentWord += char;
+      }
+    }
+
+    // Push any remaining word
+    if (currentWord.length > 0) {
+      allWords.push(currentWord);
+    }
+
+    // Add newline at end of line (except last line)
+    if (i < lines.length - 1) {
+      allWords.push("\n");
+    }
+  }
+
+  if (allWords.length === 0) {
+    Notifications.add("File is empty or contains only blank lines", 0);
     return;
   }
 
-  // Set custom text with the file content
-  CustomText.setText(words);
+  // Determine language for code mode
+  const languageSuffix = getLanguageCodeSuffix(file.language);
+
+  // Set custom text with proper formatting
+  CustomText.setText(allWords);
   CustomText.setMode("repeat");
   CustomText.setLimitMode("word");
-  CustomText.setLimitValue(words.length);
+  CustomText.setLimitValue(allWords.length);
   CustomText.setPipeDelimiter(false);
 
   // Mark that we're using user-defined mode
   localStorage.setItem("userDefinedModeActive", "true");
   localStorage.setItem("userDefinedFileName", state.selectedFile);
 
+  // Enable showAllLines BEFORE switching mode and restarting
+  UpdateConfig.setShowAllLines(true, true);
+
   ManualRestart.set();
   if (Config.mode !== "custom") UpdateConfig.setMode("custom");
+
+  // Switch to appropriate code language if we detected one
+  if (languageSuffix !== null && languageSuffix !== undefined) {
+    void UpdateConfig.setLanguage(languageSuffix);
+  }
+
   TestLogic.restart();
   hide();
 }

@@ -409,7 +409,17 @@ async function updateHintsPosition(): Promise<void> {
 
 function buildWordHTML(word: string, wordIndex: number): string {
   let newlineafter = false;
-  let retval = `<div class='word' data-wordindex='${wordIndex}'>`;
+
+  // Check if word is only tab or newline to add special class for no-margin
+  const isTabOnly = word === "\t";
+  const isNewlineOnly = word === "\n";
+  const specialClass = isTabOnly
+    ? " tabWord"
+    : isNewlineOnly
+      ? " newlineWord"
+      : "";
+
+  let retval = `<div class='word${specialClass}' data-wordindex='${wordIndex}'>`;
 
   const funbox = findSingleActiveFunboxWithFunction("getWordHtml");
   const chars = Strings.splitIntoCharacters(word);

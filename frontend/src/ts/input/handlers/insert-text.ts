@@ -241,12 +241,15 @@ export async function onInsertText(options: OnInsertTextParams): Promise<void> {
   const doesNextWordHaveTab = /^\t+/.test(nextWord);
   const isCurrentCharTab = nextWord[TestInput.input.current.length] === "\t";
 
-  //code mode - auto insert tabs
+  //code mode - auto insert tabs (DISABLED for user-defined mode)
+  const isUserDefinedMode =
+    localStorage.getItem("userDefinedModeActive") === "true";
   if (
     Config.language.startsWith("code") &&
     correct &&
     doesNextWordHaveTab &&
-    isCurrentCharTab
+    isCurrentCharTab &&
+    !isUserDefinedMode
   ) {
     setTimeout(() => {
       void emulateInsertText({ data: "\t", now });
