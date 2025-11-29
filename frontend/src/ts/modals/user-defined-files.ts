@@ -31,11 +31,13 @@ const userDefinedFilesLS = new LocalStorageWithSchema({
 type State = {
   selectedFile: string | null;
   files: UserDefinedFiles;
+  isCreating: boolean;
 };
 
 const state: State = {
   selectedFile: null,
   files: {},
+  isCreating: false,
 };
 
 // Storage functions
@@ -123,6 +125,15 @@ function updateUI(): void {
   state.files = getUserDefinedFiles();
   updateFilesList();
 
+  // Toggle create section visibility
+  if (state.isCreating) {
+    $(`${popup} .createSection`).removeClass("hidden");
+    $(`${popup} .filesSection`).addClass("hidden");
+  } else {
+    $(`${popup} .createSection`).addClass("hidden");
+    $(`${popup} .filesSection`).removeClass("hidden");
+  }
+
   if (state.selectedFile !== null && state.selectedFile !== "") {
     $(`${popup} .applyButton`).removeClass("disabled");
   } else {
@@ -156,6 +167,29 @@ function handleFileDelete(fileName: string): void {
   }
 }
 
+function getLanguageFromExtension(filename: string): string | undefined {
+  const ext = filename.split(".").pop()?.toLowerCase();
+  const languageMap: Record<string, string> = {
+    js: "JavaScript",
+    ts: "TypeScript",
+    py: "Python",
+    java: "Java",
+    cpp: "C++",
+    c: "C",
+    cs: "C#",
+    go: "Go",
+    rs: "Rust",
+    rb: "Ruby",
+    php: "PHP",
+    swift: "Swift",
+    kt: "Kotlin",
+    html: "HTML",
+    css: "CSS",
+    sql: "SQL",
+  };
+  return ext !== undefined && ext !== "" ? languageMap[ext] : undefined;
+}
+
 function handleFileUpload(event: Event): void {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -178,29 +212,7 @@ function handleFileUpload(event: Event): void {
       return;
     }
 
-    // Extract language from file extension
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    const languageMap: Record<string, string> = {
-      js: "JavaScript",
-      ts: "TypeScript",
-      py: "Python",
-      java: "Java",
-      cpp: "C++",
-      c: "C",
-      cs: "C#",
-      go: "Go",
-      rs: "Rust",
-      rb: "Ruby",
-      php: "PHP",
-      swift: "Swift",
-      kt: "Kotlin",
-      html: "HTML",
-      css: "CSS",
-      sql: "SQL",
-    };
-
-    const language =
-      ext !== undefined && ext !== "" ? languageMap[ext] : undefined;
+    const language = getLanguageFromExtension(file.name);
 
     const success = saveUserDefinedFile(file.name, content, language);
 
@@ -221,6 +233,61 @@ function handleFileUpload(event: Event): void {
   };
 
   reader.readAsText(file);
+}
+
+function showCreateForm(): void {
+  state.isCreating = true;
+  // Clear form
+  $(`${popup} .fileName`).val("");
+  $(`${popup} .languageSelect`).val("");
+  $(`${popup} .fileContent`).val("");
+  updateUI();
+}
+
+function cancelCreate(): void {
+  state.isCreating = false;
+  updateUI();
+}
+
+function handleCreateFile(): void {
+  const fileName = ($(`${popup} .fileName`).val() as string)?.trim();
+  const content = ($(`${popup} .fileContent`).val() as string)?.trim();
+  const selectedLanguage = $(`${popup} .languageSelect`).val() as string;
+
+  // Validate inputs
+  if (fileName === undefined || fileName === "") {
+    Notifications.add("Please enter a file name", 0);
+    return;
+  }
+
+  if (content === undefined || content === "") {
+    Notifications.add("Please enter some content", 0);
+    return;
+  }
+
+  // Check if file already exists
+  if (state.files[fileName] !== undefined) {
+    Notifications.add(`A file named "${fileName}" already exists`, 0);
+    return;
+  }
+
+  // Determine language (use selected or auto-detect from extension)
+  const language =
+    selectedLanguage !== undefined && selectedLanguage !== ""
+      ? selectedLanguage
+      : getLanguageFromExtension(fileName);
+
+  // Save the file
+  const success = saveUserDefinedFile(fileName, content, language);
+
+  if (success) {
+    Notifications.add(`Created file: ${fileName}`, 1);
+    state.selectedFile = fileName;
+    state.isCreating = false;
+    updateUI();
+  } else {
+    Notifications.add(`Failed to create file: ${fileName}`, -1);
+  }
 }
 
 function apply(): void {
@@ -276,6 +343,18 @@ async function setup(modalEl: HTMLElement): Promise<void> {
   modalEl
     .querySelector(`${popup} input[type="file"]`)
     ?.addEventListener("change", handleFileUpload);
+
+  modalEl
+    .querySelector(`${popup} .createButton`)
+    ?.addEventListener("click", showCreateForm);
+
+  modalEl
+    .querySelector(`${popup} .saveFileButton`)
+    ?.addEventListener("click", handleCreateFile);
+
+  modalEl
+    .querySelector(`${popup} .cancelCreateButton`)
+    ?.addEventListener("click", cancelCreate);
 
   modalEl.addEventListener("click", (e) => {
     const target = e.target as HTMLElement;
