@@ -1,3 +1,5 @@
+# chintaaltype
+Monkeytype++, basically all the features that monkeytype lacks and I want. I said, "Fine, I'll do it myself"
 [![](https://github.com/monkeytypegame/monkeytype/blob/master/frontend/static/images/githubbanner2.png?raw=true)](https://monkeytype.com/)
 <br />
 
